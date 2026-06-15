@@ -1,0 +1,28 @@
+@startuml
+class DataAPI {
+  +GetMetrics(c *gin.Context)
+  +GetMetricByID(c *gin.Context)
+}
+
+class DataStorage {
+  +Get(deviceID string, from, to time.Time) []Metric
+}
+
+class Metric {
+  +DeviceID string
+  +Timestamp time.Time
+  +Type string
+  +Value float64
+}
+
+class MetricResponse {
+  +DeviceID string
+  +Timestamp time.Time
+  +Type string
+  +Value float64
+}
+
+DataAPI --> DataStorage : Запрашивает данные
+DataStorage --> Metric : Возвращает метрики
+DataAPI --> MetricResponse : Формирует ответ
+@enduml

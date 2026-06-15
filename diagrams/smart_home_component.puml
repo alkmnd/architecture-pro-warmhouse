@@ -1,0 +1,32 @@
+@startuml
+
+!include C4.puml
+!include  C4_Component.puml
+!include C4_Container.puml
+'!include C4_Context.puml
+'!include C4_Sequence.puml
+
+Container_Boundary(telemetry_service, "Telemetry Service") {
+  Component(data_receiver, "Data Receiver", "Go", "Получает данные от устройств")
+  Component(data_processor, "Data Processor", "Go", "Обрабатывает и нормализует данные")
+  Component(data_storage, "Data Storage", "Go", "Сохраняет метрики в ClickHouse")
+  Component(data_api, "Data API", "Go", "Предоставляет данные другим сервисам (REST / gRPC)")
+}
+
+
+ContainerDb(clickhouse, "ClickHouse", "SQL", "Хранение временных рядов")
+ContainerQueue(message_broker, "Message Broker", "Kafka", "События")
+Container(device_mgmt, "Device Management", "Go", "Управление устройствами")
+Container(web_ui, "Веб-интерфейс", "React", "Интерфейс пользователя")
+
+Rel(data_processor, data_storage, "Сохраняет обработанные метрики")
+Rel(data_receiver, message_broker, "Читает событие")
+Rel(data_receiver, data_processor, "Передаёт сырые данные")
+Rel(data_api, data_storage, "Запрашивает историю метрик")
+Rel(data_storage, clickhouse, "Сохранение метрик", "SQL")
+Rel(clickhouse, data_storage, "Получение метрик", "SQL")
+
+Rel(device_mgmt, message_broker, "Публикует событие")
+Rel(data_api, web_ui, "Предоставляет данные для отображения", "HTTPS / REST")
+
+@enduml
