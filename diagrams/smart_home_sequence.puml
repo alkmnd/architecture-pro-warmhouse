@@ -1,0 +1,13 @@
+@startuml
+participant "Web UI" as web
+participant "DataAPI" as api
+participant "DataStorage" as storage
+participant "ClickHouse" as db
+
+web -> api: GET /api/v1/metrics/device/123
+api -> storage: storage.Get(deviceID, from, to)
+storage -> db: SELECT * FROM metrics WHERE ...
+db --> storage: Возвращает данные
+storage --> api: Метрики
+api --> web: JSON-ответ
+@enduml

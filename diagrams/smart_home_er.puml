@@ -1,0 +1,49 @@
+@startuml
+
+entity "User" as user {
+  id (PK)
+  phone_number (U)
+  email (U)
+  password_hash
+  first_name
+  last_name
+  created_at
+}
+
+entity "House" as house {
+  id (PK)
+  user_id (FK)
+  name
+  address
+  created_at
+}
+
+entity "Device" as device {
+  id (PK)
+  type_id (FK)
+  house_id (FK)
+  serial_number (U)
+  status
+  last_seen
+}
+
+entity "DeviceType" as device_type {
+  id (PK)
+  name (U)
+  description
+  protocol
+}
+
+entity "TelemetryData" as telemetry {
+  id (PK)
+  device_id (FK)
+  metric_type
+  value
+  timestamp
+}
+
+user ||--o{ house : "user.id → house.user_id"
+house ||--o{ device : "house.id → device.house_id"
+device_type }|--|| device : "device_type.id → device.type_id"
+device ||--o{ telemetry : "device.id → telemetry.device_id"
+@enduml

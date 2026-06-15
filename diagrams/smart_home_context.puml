@@ -1,0 +1,29 @@
+@startuml
+!include C4.puml
+!include C4_Component.puml
+!include C4_Container.puml
+!include C4_Context.puml
+!include C4_Deployment.puml
+!include C4_Dynamic.puml
+
+Person(user, "Пользователь", "Владелец дома, управляющий системой отопления")
+Person(specialist, "Специалист", "Инженер, подключающий устройства вручную")
+
+System_Boundary(warm_house_system, "«Тёплый дом»", "Экосистема управления умным домом") {
+  System(monolith_app, "Монолитный сервер", "Текущая система: отключение/включение отопление и мониторинг температуры")
+  System(web_ui, "Веб-интерфейс", "Интерфейс пользователя для управления и просмотра данных")
+}
+
+System(sensor_device, "Датчики и реле", "Физические устройства в доме")
+
+Rel(user, web_ui, "Использует", "HTTPS")
+Rel(web_ui, monolith_app, "Управляет и получает данные", "HTTP / REST")
+Rel(monolith_app, sensor_device, "Управляет и получает данные", "HTTP / MQTT")
+Rel(sensor_device, monolith_app, "Отправляет данные, получает команды", "HTTP / MQTT")
+
+Rel(specialist, sensor_device, "Устанавливает и настраивает", "Физическое подключение")
+Rel(specialist, monolith_app, "Регистрирует устройство", "HTTP / REST")
+
+sensor_device-[hidden]-monolith_app
+
+@enduml

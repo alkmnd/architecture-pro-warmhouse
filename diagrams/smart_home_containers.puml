@@ -1,0 +1,65 @@
+@startuml
+!include C4.puml
+!include C4_Component.puml
+!include C4_Container.puml
+'!include C4_Context.puml
+'!include C4_Deployment.puml
+'!include C4_Dynamic.puml
+'!include C4_Sequence.puml
+
+Person(user, "Пользователь", "Управляет умным домом")
+Person(support, "Техподдержка", "Помогает пользователям")
+
+System_Boundary("warm_house_system", "«Тёплый дом»", "system") {
+  Container(web_ui, "Веб-интерфейс", "HTML5 / React", "Интерфейс пользователя")
+  Container(web_ui_support, "Веб-интерфейс", "HTML5 / React", "Интерфейс для техподдержки")
+  System_Boundary("server", "Серверная часть", "server") {
+      Container(device_mgmt, "Device Management", "Go", "Управление устройствами и отправка команд")
+      Container(telemetry, "Telemetry", "Go", "Сбор и хранение данных")
+      Container(security, "Security", "Go", "Аутентификация и авторизация")
+      Container(support_tools, "Support Tools", "Go", "Инструменты для поддержки")
+      Container(payment, "Payment", "Go", "Обработка внешних платежей")
+      Container(transaction, "Transaction", "Go", "Внутренний учёт транзакций")
+      Container(notification, "Notification", "Go", "Отправка уведомлений, sse")
+    }
+
+    ContainerDb(db_postgres, "PostgreSQL", "SQL", "device, user, transaction")
+    ContainerDb(db_clickhouse, "ClickHouse", "SQL", "telemetry data")
+    ContainerQueue(message_broker, "Message Broker", "Kafka", "События")
+}
+
+
+System(smart_devices, "Устройства", "Умные устройства")
+System(payment_gateway, "Платёжные шлюзы", "Обработка оплаты")
+
+Rel(support, web_ui_support, "HTTPS")
+Rel(user, web_ui, "HTTPS")
+Rel(web_ui, security, "Авторизация", "HTTPS / REST")
+Rel(web_ui, device_mgmt, "Управление устройствами", "HTTPS / REST")
+Rel(web_ui, telemetry, "Просмотр данных", "HTTPS / REST")
+Rel(web_ui, payment, "Оплата", "HTTPS / REST")
+Rel(web_ui_support, support_tools, "Работа с обращениями", "HTTPS / REST")
+
+Rel(support_tools, device_mgmt, "Диагностика", "HTTPS / REST")
+Rel(support_tools, telemetry, "Просмотр метрик", "HTTPS / REST")
+Rel(support_tools, transaction, "Просмотр транзакций", "HTTPS / REST")
+
+Rel(device_mgmt, smart_devices, "MQTT / HTTP", "Управление и получение данных")
+Rel(device_mgmt, message_broker, "Публикация событий", "MQTT / REST")
+
+Rel(telemetry, smart_devices, "MQTT / HTTP", "Получение данных")
+Rel(telemetry, message_broker, "Публикация метрик", "MQTT / REST")
+Rel(telemetry, db_clickhouse, "Хранение метрик", "SQL")
+Rel(db_clickhouse, telemetry, "Получение метрик", "SQL")
+
+Rel(payment, payment_gateway, "HTTPS / API", "Обработка платежей")
+Rel(payment, message_broker, "Публикация события", "Event")
+
+Rel(transaction, message_broker, "Получение события", "Event")
+Rel(transaction, db_postgres, "Хранение транзакций", "SQL")
+
+Rel(notification, message_broker, "Подписка на события", "Event")
+Rel(notification, user, "Отправка уведомлений", "HTTPS / SMTP")
+Rel(notification, web_ui, "Отправка sse", "HTTPS")
+
+@enduml

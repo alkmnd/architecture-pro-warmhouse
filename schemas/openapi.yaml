@@ -1,0 +1,214 @@
+openapi: 3.0.0
+info:
+  title: API
+  description: REST API для микросервисов системы "Тёплый дом"
+  version: 1.0.0
+servers:
+  - url: https://api.warmhouse.com/v1
+    description: Основной сервер
+tags:
+  - name: Devices
+    description: Управление устройствами
+  - name: Telemetry
+    description: Данные с датчиков
+
+paths:
+
+  /devices:
+    post:
+      summary: Добавить устройство
+      tags: [Devices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceInput'
+      responses:
+        '201':
+          description: Устройство создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                create_device:
+                  summary: Пример добавления устройства
+                  value:
+                      id: dev_789
+                      name: Датчик давления
+                      type: pressure
+                      status: active
+
+  /devices/{device_id}:
+    get:
+      summary: Получить данные об устройстве по ID
+      tags: [Devices]
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Устройство
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                get_device:
+                  summary: Пример получения устройства
+                  value:
+                    id: dev_123
+                    name: Температурный датчик
+                    type: temperature
+                    status: active
+        '404':
+          description: Устройство не найдено
+    delete:
+      summary: Удалить устройство по ID
+      tags: [Devices]
+      parameters:
+        - name: device_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Устройство удалено
+        '404':
+          description: Устройство не найдено
+
+    put:
+        summary: Обновить value устройства
+        tags: [Devices]
+        parameters:
+          - name: device_id
+            in: path
+            required: true
+            schema:
+              type: string
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceValueInput'
+        responses:
+          '200':
+            description: Устройство обновлено
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/Device'
+                examples:
+                  update_device:
+                    summary: Пример обновления устройства
+                    value:
+                      value: 12.2
+                      unit: "Celsius"
+
+          '404':
+            description: Устройство не найдено
+  /telemetry/device/{device_id}/metrics:
+      get:
+        summary: Получить метрики с устройства за период
+        tags: [Telemetry]
+        parameters:
+          - name: device_id
+            in: path
+            required: true
+            schema:
+              type: string
+          - name: start
+            in: query
+            required: true
+            schema:
+              type: integer
+              description: Начало периода (Unix timestamp)
+          - name: end
+            in: query
+            required: true
+            schema:
+              type: integer
+              description: Конец периода (Unix timestamp)
+        responses:
+          '200':
+            description: Список метрик за период
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TelemetryData'
+                examples:
+                  get_metrics:
+                    summary: Пример получения метрик за период
+                    value:
+                      - device_id: dev_123
+                        timestamp: 1718764800
+                        value: 25.5
+                      - device_id: dev_123
+                        timestamp: 1718768400
+                        value: 26.0
+          '404':
+            description: Нет данных за указанный период
+components:
+  schemas:
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, error]
+
+    DeviceInput:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+
+    DeviceValueInput:
+      type: object
+      properties:
+        value:
+          type: number
+        init:
+          type: string
+      required:
+        - value
+        - init
+
+    TelemetryData:
+      type: object
+      properties:
+        id:
+          type: string
+        device_id:
+          type: string
+        timestamp:
+          type: integer
+        value:
+          type: number
+
+
+    TelemetryDataInput:
+      type: object
+      properties:
+        device_id:
+          type: string
+        value:
+          type: number
